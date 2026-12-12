@@ -40,6 +40,7 @@ Type a prefix and press <kbd>Tab</kbd>. Element snippets also accept a leading `
 | `includeas` | `<include>` element rendered as a web component |
 | `includeasarg` | `<include>` element rendered as a web component, containing an `<arg>` |
 | `includehydrate` | `<include>` element rendered as a web component that is sent model keys |
+| `includemode` | `<include>` element rendered as a web component with an explicit `mode` |
 
 ### Conditionals
 
@@ -81,11 +82,6 @@ Type a prefix and press <kbd>Tab</kbd>. Element snippets also accept a leading `
 | `noteddy` | `<noteddy>` block |
 | `noparse` | `<noparse>` block |
 | `preparse` | `<pre parse>` block |
-
-### Caching
-
-| Prefix | Inserts |
-| --- | --- |
 
 ## IntelliSense
 

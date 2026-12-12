@@ -1,3 +1,15 @@
+## 2.1.1
+
+- Added highlighting for `{! server-side comments !}` written inside attribute values, `<script>`, `<style>`, `<textarea>`, and `<pre>`, since Teddy strips a comment wherever it appears.
+- Added an `includemode` snippet for an `<include>` rendered as a web component with an explicit `mode`.
+- Added `npm run validate`, wired to `vscode:prepublish`, so neither `vsce package` nor `vsce publish` can build a vsix out of contributions that do not check out.
+- Added validation of a grammar's `#name` includes against its repository, and of descriptions on tag attributes.
+- Added linting with `standard`: `npm run lint` and `npm run lint-fix`.
+- Fixed the validator throwing instead of reporting on a PNG truncated before its header, on a snippet whose prefix or body is not text, and on a snippet that is not an object.
+- Fixed the validator rejecting `$0`, which is the final cursor position rather than a tabstop of its own.
+- Fixed an empty "Caching" section left in the README by the 2.1.0 removal of the `<cache>` element.
+- Updated dependencies.
+
 ## 2.1.0
 
 - Breaking: Removed the `<cache>` snippets (`cache`, `cachekey`, `cachemaxage`, `cachemaxcaches`, and `cacheall`) and the `<cache>` IntelliSense, since Teddy has removed the `<cache>` element.

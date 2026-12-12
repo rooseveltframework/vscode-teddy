@@ -17,7 +17,17 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - run: npm ci
       - run: npm t
-      - run: npm run package # packaging is a smoke test of the manifest itself
+      - run: npm run package # packaging is a smoke test of the manifest itself, and runs the validator through vscode:prepublish
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+      - run: npm ci
+      - run: npm run lint
 
   coverage:
     runs-on: ubuntu-latest
@@ -33,6 +43,11 @@ jobs:
 
   test-vscode:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # stable catches what a new VS Code breaks; the older pin catches what only works on the newest one
+        vscode-version: ['1.105.0', 'stable']
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,6 +57,8 @@ jobs:
           node-version: 24.x
       - run: npm ci
 
-      # this suite downloads and drives a real VS Code, so it runs once rather than across the node matrix, and needs a display on a headless runner
-      - name: Run tests in VS Code
-        run: xvfb-run -a npm run test-vscode
+      # this suite drives a real VS Code, so it runs once per VS Code version rather than across the node matrix. it puts itself under xvfb, so it needs no display here
+      - name: Run tests in VS Code ${{ matrix.vscode-version }}
+        run: npm run test-vscode
+        env:
+          VSCODE_VERSION: ${{ matrix.vscode-version }}

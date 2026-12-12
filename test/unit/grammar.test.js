@@ -8,10 +8,9 @@ const oniguruma = require('vscode-oniguruma')
 const REPO = path.join(__dirname, '..', '..')
 const injection = JSON.parse(fs.readFileSync(path.join(REPO, 'syntaxes/teddy.injection.json'), 'utf8'))
 
-// Tokenizes the injection grammar on its own. This proves the patterns match
-// what they should and carry the scopes that make an editor grey them out.
-// Whether the grammar actually reaches html files is covered by the editor
-// suite, which injects it into the real html grammar.
+// Tokenizes the injection grammar on its own, checking the patterns match and carry the scopes an editor greys out.
+//
+// Whether the grammar reaches html files is covered by test/vscode/highlighting.test.js.
 let grammar
 
 before(async () => {

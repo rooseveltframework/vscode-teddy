@@ -2,10 +2,7 @@ const vscode = require('vscode')
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
-// One document is opened for the whole run and its contents replaced between
-// cases. Opening and closing a document per case makes VS Code log
-// "Model is disposed!" as the suggest widget's observables read the editor it
-// just tore down, which buries the test output.
+// One document is opened for the whole run and its contents replaced between cases. Opening and closing a document per case makes VS Code log "Model is disposed!" as the suggest widget reads the editor it just tore down.
 let editor
 
 async function open () {
@@ -16,9 +13,7 @@ async function open () {
   return editor
 }
 
-// editor.action.triggerSuggest does nothing unless the editor has focus, and
-// under a virtual display it does not reliably start with it. Without this the
-// suggest widget never opens and every test that drives it fails together.
+// editor.action.triggerSuggest does nothing unless the editor has focus, and under a virtual display it does not reliably start with it.
 async function focusEditor () {
   await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup')
   await sleep(50)
@@ -34,17 +29,11 @@ async function setLine (text) {
   return document
 }
 
-// Types `typed`, opens the suggest widget, and accepts whatever it ranks
-// first. This deliberately goes through the real widget rather than
-// executeCompletionItemProvider, because the bug in
-// https://github.com/rooseveltframework/vscode-teddy/issues/1 is about the
-// range VS Code replaces, and the ranking against built-in html tags matters
-// just as much as the snippet being offered at all.
+// Types `typed`, opens the suggest widget, and accepts whatever it ranks first.
 //
-// How long the widget takes to populate depends on how busy the machine is, so
-// this retries with a growing wait rather than sleeping for a fixed time. A
-// fixed wait long enough to be reliable under load wastes that long on every
-// one of these, and a shorter one fails intermittently.
+// This drives the real widget rather than executeCompletionItemProvider because the ranking against built-in html tags matters as much as the snippet being offered.
+//
+// How long the widget takes to populate depends on how busy the machine is, so this retries with a growing wait.
 async function acceptTopSuggestion (typed, attempts = 5) {
   let text = typed
 
@@ -58,13 +47,11 @@ async function acceptTopSuggestion (typed, attempts = 5) {
     text = document.getText().split('\n')[0]
   }
 
-  // unchanged means the widget never offered anything; let the caller assert
-  // on it and report what it expected
+  // unchanged means the widget never offered anything; the caller asserts on it
   return text
 }
 
-// Accepts the suggestion with this exact label rather than the top ranked one,
-// so a snippet can be checked even when something else outranks it.
+// Accepts the suggestion with this exact label, so a snippet can be checked even when something else outranks it.
 async function insertByLabel (typed, label) {
   const document = await setLine(typed)
   const list = await vscode.commands.executeCommand(
@@ -81,10 +68,7 @@ async function insertByLabel (typed, label) {
   return document.getText()
 }
 
-// The range a completion would replace. Typing "<loop" must yield a range
-// starting at column 0 so the "<" is consumed; a range starting at column 1
-// leaves it behind and produces "<<loop ...". This is the doubled bracket from
-// issues/1, asserted without waiting on the suggest widget.
+// The range a completion would replace. Typing "<loop" must yield a range starting at column 0 so the "<" is consumed; a range starting at column 1 leaves it behind and produces "<<loop ...".
 async function completionRange (typed, label) {
   const document = await setLine(typed)
   const list = await vscode.commands.executeCommand(

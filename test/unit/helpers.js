@@ -2,9 +2,9 @@ const fs = require('fs')
 const os = require('os')
 const path = require('path')
 
-// Writes a throwaway extension into a temp directory so the validator can be
-// pointed at a deliberately broken manifest. `files` maps a relative path to a
-// string or Buffer, written verbatim, or an object, written as JSON.
+// Writes a throwaway extension into a temp directory so the validator can be pointed at a deliberately broken manifest.
+//
+// `files` maps a relative path to a string or Buffer, written verbatim, or an object, written as JSON.
 function fixture (t, files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vscode-teddy-'))
   t.after(() => fs.rmSync(root, { recursive: true, force: true }))
@@ -45,17 +45,16 @@ const grammar = (overrides = {}) => ({
 
 const customData = (overrides = {}) => ({
   version: 1.1,
-  tags: [{ name: 'loop', description: 'Loops.', attributes: [{ name: 'through' }] }],
+  tags: [{ name: 'loop', description: 'Loops.', attributes: [{ name: 'through', description: 'Iterates.' }] }],
   globalAttributes: [{ name: 'selected-value', description: 'Selects.' }],
   ...overrides
 })
 
-// A real 128x128 PNG header is all the validator reads, so build one rather
-// than committing binary fixtures.
-function png (width, height) {
+// A real PNG header is all the validator reads, so build one instead of committing a binary fixture.
+function png (width, height, chunk = 'IHDR') {
   const buffer = Buffer.alloc(24)
   buffer.write('\x89PNG\r\n\x1a\n', 0, 'binary')
-  buffer.write('IHDR', 12, 'ascii')
+  buffer.write(chunk, 12, 'ascii')
   buffer.writeUInt32BE(width, 16)
   buffer.writeUInt32BE(height, 20)
   return buffer
