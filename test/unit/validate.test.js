@@ -7,8 +7,7 @@ const {
   fixture, snippet, snippetsManifest, grammarContribution, grammar, customData, png
 } = require('./helpers.js')
 
-// Asserts that validating `files` produces exactly one problem, matching
-// `expected`, so a test cannot pass on the strength of an unrelated failure.
+// Asserts that validating `files` produces exactly one problem, matching `expected`, so a test cannot pass on the strength of an unrelated failure.
 function assertOneProblem (t, files, expected) {
   const { errors } = validate(fixture(t, files))
   assert.equal(errors.length, 1, `expected one problem, got: ${JSON.stringify(errors)}`)
@@ -62,8 +61,7 @@ suite('snippets', () => {
     test(`a missing ${field} is reported`, t => {
       const broken = snippet()
       delete broken[field]
-      // a snippet with no prefix or body cannot be checked further, so those
-      // two report once; a missing description reports once as well
+      // a snippet with no prefix or body cannot be checked further, so each of those reports once, as does a missing description
       const { errors } = validate(fixture(t, withSnippets({ a: broken })))
       assert.equal(errors.length, 1, JSON.stringify(errors))
       assert.match(errors[0], new RegExp(`"a" is missing a ${field}`))
@@ -87,12 +85,15 @@ suite('snippets', () => {
       /array body whose elements contain newlines/)
   })
 
+  // the literal these two check for is the point of the check, so the rule against writing one in an ordinary string is switched off for them
   test('an unescaped placeholder is reported', t => {
+    // eslint-disable-next-line no-template-curly-in-string
     assertOneProblem(t, withSnippets({ a: snippet({ body: '${teddyLiteral}' }) }),
       /contains an unescaped "\$\{"/)
   })
 
   test('an escaped placeholder is accepted', t => {
+    // eslint-disable-next-line no-template-curly-in-string
     assertNoProblems(t, withSnippets({ a: snippet({ body: '\\${teddyLiteral}' }) }))
   })
 
@@ -103,6 +104,49 @@ suite('snippets', () => {
 
   test('tabstops reused across lines are accepted', t => {
     assertNoProblems(t, withSnippets({ a: snippet({ body: ['$1 $2', '$1'] }) }))
+  })
+
+  // $0 is the final cursor position, not a field, so it is legal alongside a complete 1..n run
+  test('a $0 final cursor is accepted', t => {
+    assertNoProblems(t, withSnippets({ a: snippet({ body: '$1 $2$0' }) }))
+  })
+
+  test('a $0 on its own is accepted', t => {
+    assertNoProblems(t, withSnippets({ a: snippet({ body: 'text$0' }) }))
+  })
+
+  test('a gap is still reported when a $0 is present', t => {
+    assertOneProblem(t, withSnippets({ a: snippet({ body: '$1 $3$0' }) }),
+      /non-sequential tabstops \(1, 3\); they must run 1 to 2/)
+  })
+
+  // the validator reads prefixes and bodies as text, so anything else is reported
+  test('a snippet that is not an object is reported', t => {
+    assertOneProblem(t, withSnippets({ a: 'just a string' }), /"a" is not a snippet object/)
+  })
+
+  test('a null snippet is reported', t => {
+    assertOneProblem(t, withSnippets({ a: null }), /"a" is not a snippet object/)
+  })
+
+  test('a non-string prefix is reported', t => {
+    assertOneProblem(t, withSnippets({ a: snippet({ prefix: 42 }) }),
+      /"a" has a prefix that is not a string or an array of strings/)
+  })
+
+  test('a prefix array holding a non-string is reported', t => {
+    assertOneProblem(t, withSnippets({ a: snippet({ prefix: ['ok', 42] }) }),
+      /"a" has a prefix that is not a string or an array of strings/)
+  })
+
+  test('a non-string body is reported', t => {
+    assertOneProblem(t, withSnippets({ a: snippet({ body: 42 }) }),
+      /"a" has a body that is not a string or an array of strings/)
+  })
+
+  test('a body array holding a non-string is reported', t => {
+    assertOneProblem(t, withSnippets({ a: snippet({ body: ['ok', 42] }) }),
+      /"a" has a body that is not a string or an array of strings/)
   })
 
   test('an element snippet with no angled prefix is reported', t => {
@@ -142,8 +186,7 @@ suite('grammars', () => {
     assertOneProblem(t, withGrammar('{ "scopeName": }'), /invalid JSON/)
   })
 
-  // the dangerous case: VS Code loads nothing and reports no error, so the
-  // injection silently stops working
+  // the dangerous case: VS Code loads nothing and reports no error, so the injection silently stops working
   test('a scopeName disagreeing with the manifest is reported', t => {
     assertOneProblem(t, withGrammar(grammar({ scopeName: 'text.html.wrong' })),
       /declares scopeName "text\.html\.wrong", but package\.json declares "text\.html\.teddy\.injection"/)
@@ -175,6 +218,51 @@ suite('grammars', () => {
     assertOneProblem(t, withGrammar(grammar({
       repository: { 'teddy-comment': { name: 'c' } }
     })), /repository rule "teddy-comment" matches nothing/)
+  })
+
+  // an include naming a rule that is not there highlights nothing and reports nothing
+  test('an include naming no repository rule is reported', t => {
+    assertOneProblem(t, withGrammar(grammar({ patterns: [{ include: '#typo' }] })),
+      /includes "#typo", which is not a rule in the repository/)
+  })
+
+  test('an include nested inside a repository rule is resolved too', t => {
+    assertOneProblem(t, withGrammar(grammar({
+      repository: {
+        'teddy-comment': {
+          name: 'c',
+          begin: '\\{!',
+          end: '!\\}',
+          patterns: [{ include: '#nested-typo' }]
+        }
+      }
+    })), /includes "#nested-typo", which is not a rule in the repository/)
+  })
+
+  test('an include nested inside captures is resolved too', t => {
+    assertOneProblem(t, withGrammar(grammar({
+      repository: {
+        'teddy-comment': {
+          name: 'c',
+          begin: '\\{!',
+          end: '!\\}',
+          captures: { 0: { patterns: [{ include: '#capture-typo' }] } }
+        }
+      }
+    })), /includes "#capture-typo", which is not a rule in the repository/)
+  })
+
+  // only "#name" points into the repository: "$self", "$base" and bare scope names resolve elsewhere
+  test('self, base, and scope name includes are left alone', t => {
+    assertNoProblems(t, withGrammar(grammar({
+      patterns: [{ include: '$self' }, { include: 'source.js' }, { include: '#teddy-comment' }]
+    })))
+  })
+
+  test('a grammar with no repository reports its unresolved include', t => {
+    const inline = grammar({ patterns: [{ include: '#gone' }] })
+    delete inline.repository
+    assertOneProblem(t, withGrammar(inline), /includes "#gone", which is not a rule in the repository/)
   })
 })
 
@@ -233,8 +321,18 @@ suite('html custom data', () => {
 
   test('a duplicate attribute is reported', t => {
     assertOneProblem(t, withData(customData({
-      tags: [{ name: 'loop', description: 'Loops.', attributes: [{ name: 'val' }, { name: 'val' }] }]
+      tags: [{
+        name: 'loop',
+        description: 'Loops.',
+        attributes: [{ name: 'val', description: 'One.' }, { name: 'val', description: 'Two.' }]
+      }]
     })), /tag "loop" has a duplicate attribute "val"/)
+  })
+
+  test('an undescribed tag attribute is reported', t => {
+    assertOneProblem(t, withData(customData({
+      tags: [{ name: 'loop', description: 'Loops.', attributes: [{ name: 'val' }] }]
+    })), /attribute "val" of tag "loop" has no description/)
   })
 
   test('a nameless global attribute is reported', t => {
@@ -278,8 +376,7 @@ suite('the icon', () => {
       /declared as the icon, but the file does not exist/)
   })
 
-  // the failure mode of checking out without LFS support: vsce packages the
-  // pointer file as the icon and says nothing
+  // the failure mode of checking out without LFS support: vsce packages the pointer file as the icon and says nothing
   test('a Git LFS pointer is reported as such', t => {
     assertOneProblem(t, withIcon(
       'version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 22965\n'
@@ -288,6 +385,17 @@ suite('the icon', () => {
 
   test('a file that is not a png is reported', t => {
     assertOneProblem(t, withIcon('this is not a png'), /is not a PNG/)
+  })
+
+  // the other half of the LFS failure: a file that looks like a PNG but does not reach the header holding its dimensions
+  test('a png truncated before its header is reported', t => {
+    assertOneProblem(t, withIcon(png(128, 128).subarray(0, 20)),
+      /is a truncated or corrupt PNG; it has the signature but no readable IHDR header/)
+  })
+
+  test('a png whose first chunk is not IHDR is reported', t => {
+    assertOneProblem(t, withIcon(png(128, 128, 'JUNK')),
+      /is a truncated or corrupt PNG; it has the signature but no readable IHDR header/)
   })
 
   test('an undersized icon is reported', t => {

@@ -10,8 +10,7 @@ const data = JSON.parse(fs.readFileSync(path.join(REPO, 'html-data/teddy.html-da
 
 const textOf = entry => typeof entry.description === 'string' ? entry.description : entry.description.value
 
-// Driven by the custom data file itself, so a tag added there without working
-// intellisense fails rather than going unnoticed.
+// Driven by the custom data file itself, so a tag added there without working intellisense fails.
 
 suite('intellisense', () => {
   suite('every teddy tag is offered as a completion', () => {

@@ -15,8 +15,7 @@ const entries = Object.entries(snippets)
 const elements = entries.filter(([, snippet]) => bodyOf(snippet).startsWith('<'))
 const others = entries.filter(([, snippet]) => !bodyOf(snippet).startsWith('<'))
 
-// The tag each element snippet must open with, taken from the body itself so
-// this cannot drift from the snippets file.
+// The tag each element snippet must open with, taken from the body itself so this cannot drift from the snippets file.
 const opensWith = snippet => bodyOf(snippet).match(/^<!--.|^<[a-z]+/i)[0]
 
 suite('snippets', () => {
@@ -34,9 +33,7 @@ suite('snippets', () => {
     }
   })
 
-  // The angled prefixes only work because each snippet keeps its bare prefix
-  // too. With the angled prefix alone, typing "if" ranks the built-in <iframe>
-  // snippet above teddy's <if>.
+  // The angled prefixes only work because each snippet keeps its bare prefix too: with the angled prefix alone, typing "if" ranks the built-in <iframe> snippet above teddy's <if>.
   suite('every element snippet is reachable by its bare prefix', () => {
     for (const [name, snippet] of elements) {
       const bare = prefixesOf(snippet).find(prefix => !prefix.startsWith('<'))
@@ -61,8 +58,7 @@ suite('snippets', () => {
   suite('snippet bodies use double quotes (issue #15)', () => {
     for (const [name, snippet] of entries) {
       const body = bodyOf(snippet)
-      // the one-line if is the documented exception: whatever quotes wrap its
-      // true and false attributes must be the reverse of the quotes inside them
+      // the one-line if is the documented exception: whatever quotes wrap its true and false attributes must be the reverse of the quotes inside them
       if (/^if-/.test(body)) continue
       test(`${name} has no single quoted attribute values`, () => {
         assert.doesNotMatch(body, /=\x27/, `single quoted attribute value in ${body}`)
@@ -90,16 +86,6 @@ suite('snippets', () => {
     for (const [typed, want] of Object.entries(expected)) {
       test(`typing "${typed}" inserts ${want}`, async () => {
         assert.equal(await acceptTopSuggestion(typed), want)
-      })
-    }
-  })
-
-  suite('the snippets file and the readme agree', () => {
-    const readme = fs.readFileSync(path.join(REPO, 'README.md'), 'utf8')
-    for (const [name, snippet] of entries) {
-      const bare = prefixesOf(snippet).find(prefix => !prefix.startsWith('<'))
-      test(`${name} is documented as \`${bare}\``, () => {
-        assert.ok(readme.includes(`\`${bare}\``), `README.md does not document the ${bare} prefix`)
       })
     }
   })

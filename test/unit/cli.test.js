@@ -10,9 +10,9 @@ const { report } = require('../../scripts/validate.js')
 const REPO = path.join(__dirname, '..', '..')
 const SCRIPT = path.join(REPO, 'scripts', 'validate.js')
 
-// Runs the validator as CI runs it and returns its exit code and output.
-// The script takes its root from its own location, so copying it into a
-// fixture is what points it at that fixture.
+// Runs the validator as a command and returns its exit code and output.
+//
+// The script takes its root from its own location, so copying it into a fixture points it at that fixture.
 function runIn (root) {
   fs.mkdirSync(path.join(root, 'scripts'), { recursive: true })
   fs.copyFileSync(SCRIPT, path.join(root, 'scripts', 'validate.js'))
@@ -60,8 +60,7 @@ suite('the validator as a command', () => {
 })
 
 suite('reporting', () => {
-  // Collects what report() writes so the wording and exit code can be checked
-  // without spawning a process.
+  // Collects what report() writes so the wording and exit code can be checked without spawning a process.
   function capture (result) {
     const out = []
     const err = []

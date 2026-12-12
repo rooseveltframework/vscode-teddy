@@ -2,6 +2,7 @@
   "name": "vscode-teddy",
   "displayName": "Teddy",
   "description": "🧸 Visual Studio Code extension for the Teddy templating engine.",
+  "version": "2.1.1",
   "author": "Roosevelt Framework Team <rooseveltframework@gmail.com>",
   "contributors": [
     {
@@ -9,18 +10,39 @@
       "url": "https://github.com/rooseveltframework/vscode-teddy/graphs/contributors"
     }
   ],
-  "version": "2.1.0",
-  "publisher": "RooseveltFrameworkTeam",
-  "engines": {
-    "vscode": "^1.75.0"
-  },
-  "homepage": "https://rooseveltframework.org/docs/teddy/latest",
   "license": "CC-BY-4.0",
+  "homepage": "https://rooseveltframework.org/docs/teddy/latest",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rooseveltframework/vscode-teddy.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rooseveltframework/vscode-teddy/issues"
+  },
+  "funding": "https://www.paypal.com/donate/?hosted_button_id=2L2X8GRXZCGJ6",
+  "keywords": [
+    "Teddy",
+    "HTML",
+    "snippets",
+    "intellisense",
+    "teddy.js",
+    "node.js",
+    "template",
+    "view",
+    "syntax highlighting",
+    "vscode",
+    "extension",
+    "roosevelt"
+  ],
+  "publisher": "RooseveltFrameworkTeam",
   "icon": "icon.png",
   "categories": [
     "Snippets",
     "Programming Languages"
   ],
+  "engines": {
+    "vscode": "^1.75.0"
+  },
   "contributes": {
     "snippets": [
       {
@@ -44,35 +66,22 @@
       ]
     }
   },
-  "scripts": {
-    "test": "node --test \"test/unit/*.test.js\"",
-    "coverage": "node --test --experimental-test-coverage \"test/unit/*.test.js\"",
-    "test-vscode": "node test/runVscodeTests.js",
-    "package": "vsce package",
-    "publish": "vsce publish"
-  },
   "devDependencies": {
     "@vscode/test-electron": "3.1.0",
-    "@vscode/vsce": "4.0.0",
+    "@vscode/vsce": "4.1.1",
+    "standard": "17.1.2",
     "vscode-oniguruma": "2.0.1",
-    "vscode-textmate": "9.3.2"
+    "vscode-textmate": "9.4.1"
   },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/rooseveltframework/vscode-teddy.git"
-  },
-  "bugs": {
-    "url": "https://github.com/rooseveltframework/vscode-teddy/issues"
-  },
-  "keywords": [
-    "Teddy",
-    "HTML",
-    "snippets",
-    "intellisense",
-    "teddy.js",
-    "node.js",
-    "template",
-    "view"
-  ],
-  "funding": "https://www.paypal.com/donate/?hosted_button_id=2L2X8GRXZCGJ6"
+  "scripts": {
+    "lint": "standard",
+    "lint-fix": "standard --fix",
+    "validate": "node scripts/validate.js",
+    "test": "node --test \"test/unit/*.test.js\"",
+    "test-vscode": "node test/runVscodeTests.js",
+    "coverage": "node --test --experimental-test-coverage \"test/unit/*.test.js\"",
+    "vscode:prepublish": "npm run validate",
+    "package": "vsce package",
+    "publish": "vsce publish"
+  }
 }

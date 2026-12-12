@@ -1,8 +1,8 @@
 // validates the extension manifest's contributions before packaging
 //
-// vsce does not check any of this: it will happily package a snippets file containing invalid JSON, or an icon that is really a Git LFS pointer
+// vsce checks none of this: it will package a snippets file containing invalid JSON, or an icon that is really a Git LFS pointer
 //
-// exports validate() so the checks can be unit tested against fixtures, and runs as a CLI when invoked directly.
+// exports validate() for unit tests, and runs as a CLI when invoked directly
 
 const fs = require('fs')
 const path = require('path')
@@ -27,16 +27,34 @@ function readJson (root, file, declaredIn, errors) {
   }
 }
 
+const stringOrStrings = value => typeof value === 'string' ||
+  (Array.isArray(value) && value.every(entry => typeof entry === 'string'))
+
 function validateSnippets (file, snippets, errors) {
   const prefixes = new Map()
 
   for (const [name, snippet] of Object.entries(snippets)) {
+    if (!snippet || typeof snippet !== 'object' || Array.isArray(snippet)) {
+      errors.push(`${file}: "${name}" is not a snippet object`)
+      continue
+    }
+
     for (const field of ['prefix', 'body', 'description']) {
       if (!snippet[field]) errors.push(`${file}: "${name}" is missing a ${field}`)
     }
     if (!snippet.prefix || !snippet.body) continue
 
-    // a prefix may be a string or an array of strings, and every one of them has to be unique across the file or the duplicate is unreachable
+    // the checks below read a prefix and a body as text, so anything else is reported here
+    if (!stringOrStrings(snippet.prefix)) {
+      errors.push(`${file}: "${name}" has a prefix that is not a string or an array of strings`)
+      continue
+    }
+    if (!stringOrStrings(snippet.body)) {
+      errors.push(`${file}: "${name}" has a body that is not a string or an array of strings`)
+      continue
+    }
+
+    // a prefix may be a string or an array of strings; each must be unique across the file or the duplicate is unreachable
     for (const prefix of [snippet.prefix].flat()) {
       if (prefixes.has(prefix)) {
         errors.push(`${file}: "${name}" reuses the prefix "${prefix}" already used by "${prefixes.get(prefix)}"`)
@@ -44,7 +62,7 @@ function validateSnippets (file, snippets, errors) {
       prefixes.set(prefix, name)
     }
 
-    // multiline bodies must be arrays of lines: VS Code joins array elements with newlines, so a "\n" inside an element is a redundant second mechanism
+    // multiline bodies must be arrays of lines: VS Code joins array elements with newlines
     if (Array.isArray(snippet.body) && snippet.body.some(line => line.includes('\n'))) {
       errors.push(`${file}: "${name}" has an array body whose elements contain newlines; use one array element per line`)
     }
@@ -57,7 +75,9 @@ function validateSnippets (file, snippets, errors) {
     }
 
     // tabstops must run 1..n with no gaps, or Tab navigation skips fields
-    const tabstops = [...body.matchAll(/(?<!\\)\$(\d+)/g)].map(match => Number(match[1]))
+    //
+    // $0 is the final cursor position, not a field, so it sits outside the sequence
+    const tabstops = [...body.matchAll(/(?<!\\)\$(\d+)/g)].map(match => Number(match[1])).filter(stop => stop !== 0)
     const ordered = [...new Set(tabstops)].sort((a, b) => a - b)
     const expected = ordered.map((_, index) => index + 1)
     if (String(ordered) !== String(expected)) {
@@ -71,7 +91,7 @@ function validateSnippets (file, snippets, errors) {
       if (!prefixList.some(prefix => prefix.startsWith('<'))) {
         errors.push(`${file}: "${name}" inserts an element but has no prefix starting with "<", so typing "<" before it doubles the bracket`)
       }
-      // the bare prefix is what ranks the snippet above similarly named built-in html tags, so it has to stay too
+      // the bare prefix ranks the snippet above similarly named built-in html tags
       if (!bare.length) {
         errors.push(`${file}: "${name}" has only an angled prefix; keep the bare prefix too so it outranks built-in html tags`)
       }
@@ -79,6 +99,20 @@ function validateSnippets (file, snippets, errors) {
   }
 
   return Object.keys(snippets).length
+}
+
+// collects every "#name" include in a grammar, at any depth
+//
+// "$self", "$base" and bare scope names are not repository references
+function collectIncludes (node, found = []) {
+  if (Array.isArray(node)) {
+    for (const entry of node) collectIncludes(entry, found)
+    return found
+  }
+  if (!node || typeof node !== 'object') return found
+  if (typeof node.include === 'string' && node.include.startsWith('#')) found.push(node.include.slice(1))
+  for (const value of Object.values(node)) collectIncludes(value, found)
+  return found
 }
 
 function validateGrammar (file, grammar, contribution, errors) {
@@ -91,10 +125,18 @@ function validateGrammar (file, grammar, contribution, errors) {
   if (!grammar.patterns?.length) {
     errors.push(`${file}: has no patterns`)
   }
-  for (const [name, rule] of Object.entries(grammar.repository || {})) {
+  const repository = grammar.repository || {}
+  for (const [name, rule] of Object.entries(repository)) {
     if (rule.begin && !rule.end) errors.push(`${file}: repository rule "${name}" has a begin with no end`)
     if (!rule.begin && !rule.match && !rule.include && !rule.patterns) {
       errors.push(`${file}: repository rule "${name}" matches nothing`)
+    }
+  }
+
+  // an include naming a rule that is not there highlights nothing and reports nothing
+  for (const name of new Set(collectIncludes(grammar))) {
+    if (!(name in repository)) {
+      errors.push(`${file}: includes "#${name}", which is not a rule in the repository`)
     }
   }
 }
@@ -121,6 +163,9 @@ function validateCustomData (file, data, errors) {
         errors.push(`${file}: tag "${tag.name}" has a duplicate attribute "${attribute.name}"`)
       }
       attributes.add(attribute.name)
+      if (!described(attribute)) {
+        errors.push(`${file}: attribute "${attribute.name}" of tag "${tag.name}" has no description`)
+      }
     }
   }
 
@@ -133,7 +178,9 @@ function validateCustomData (file, data, errors) {
   }
 }
 
-// the icon must be a real PNG of at least the size the marketplace expects. reading the header also catches the case where a Git LFS checkout without LFS support left a pointer file behind
+// the icon must be a real PNG of at least the size the marketplace expects
+//
+// reading the header also catches a Git LFS pointer left behind by a checkout without LFS support
 function validateIcon (root, icon, errors) {
   const full = path.join(root, icon)
   if (!fs.existsSync(full)) {
@@ -150,6 +197,12 @@ function validateIcon (root, icon, errors) {
     return null
   }
 
+  // the dimensions live in the IHDR chunk, always the first one; a file that does not reach it is truncated
+  if (buffer.length < 24 || buffer.subarray(12, 16).toString('ascii') !== 'IHDR') {
+    errors.push(`${icon}: is a truncated or corrupt PNG; it has the signature but no readable IHDR header`)
+    return null
+  }
+
   const width = buffer.readUInt32BE(16)
   const height = buffer.readUInt32BE(20)
   if (width < MIN_ICON_SIZE || height < MIN_ICON_SIZE) {
@@ -163,7 +216,7 @@ function validateIcon (root, icon, errors) {
   return { width, height }
 }
 
-// validates the extension rooted at `root`. Returns the human readable notes for what checked out and the list of problems found, so callers decide how to report them
+// validates the extension rooted at `root`, returning notes for what checked out and the problems found
 function validate (root) {
   const notes = []
   const errors = []
@@ -205,7 +258,7 @@ function validate (root) {
   return { notes, errors }
 }
 
-// prints what validate() found and returns the exit code the caller should use. Kept separate from the reporting side effects so it can be tested without spawning a process or trapping process.exit
+// prints what validate() found and returns the exit code the caller should use
 function report ({ notes, errors }, log = console.log, logError = console.error) {
   for (const note of notes) log(note)
 

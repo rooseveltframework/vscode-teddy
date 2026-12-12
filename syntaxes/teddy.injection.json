@@ -1,6 +1,6 @@
 {
   "scopeName": "text.html.teddy.injection",
-  "injectionSelector": "L:text.html -comment -string",
+  "injectionSelector": "L:text.html -comment",
   "patterns": [
     { "include": "#teddy-comment" }
   ],
