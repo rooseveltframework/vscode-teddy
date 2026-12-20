@@ -1,3 +1,16 @@
+## 2.1.2
+
+- Added `hideunresolved` and `displayunresolved` snippets for the `|h` and `|d` variable flags.
+- Added a `mode` choice of `both`, `shadow`, or `light` to the `includemode` snippet.
+- Fixed nested server-side comments, such as `{! outer {! inner !} still outer !}`, being highlighted only up to the first `!}`.
+- Fixed the `and`, `or`, and `xor` hover documentation on `<unless>` and `<elseunless>`, which described when an `<if>` renders.
+- Fixed the `<elseif>` and `<elseunless>` hover documentation saying that each can follow only one kind of tag.
+- Fixed the `<noteddy>` hover documentation saying that Teddy skips `<script>`, `<style>`, and `<textarea>`.
+- Fixed stray files in the project folder being packaged into the extension.
+- Fixed the validator rejecting VS Code's placeholder and choice syntax, such as `${1:default}` and `${1|a,b|}`.
+- Fixed the validator crashing on a contribution that names no file, and rejecting grammar rules that use `while` instead of `end`.
+- Updated dependencies.
+
 ## 2.1.1
 
 - Added highlighting for `{! server-side comments !}` written inside attribute values, `<script>`, `<style>`, `<textarea>`, and `<pre>`, since Teddy strips a comment wherever it appears.

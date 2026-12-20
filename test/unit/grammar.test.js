@@ -13,28 +13,20 @@ const injection = JSON.parse(fs.readFileSync(path.join(REPO, 'syntaxes/teddy.inj
 // Whether the grammar reaches html files is covered by test/vscode/highlighting.test.js.
 let grammar
 
-before(async () => {
-  const wasm = fs.readFileSync(require.resolve('vscode-oniguruma/release/onig.wasm'))
-  await oniguruma.loadWASM(wasm)
-  const registry = new vsctm.Registry({
-    onigLib: Promise.resolve({
-      createOnigScanner: patterns => new oniguruma.OnigScanner(patterns),
-      createOnigString: line => new oniguruma.OnigString(line)
-    }),
-    loadGrammar: scope => Promise.resolve(scope === injection.scopeName ? injection : null)
+// Returns, for each line of `text`, the source text of every token on it scoped as a comment.
+function commentedLines (text) {
+  let ruleStack = vsctm.INITIAL
+  return text.split('\n').map(line => {
+    const result = grammar.tokenizeLine(line, ruleStack)
+    ruleStack = result.ruleStack
+    return result.tokens
+      .filter(token => token.scopes.some(scope => scope.startsWith('comment')))
+      .map(token => line.substring(token.startIndex, token.endIndex))
+      .join('')
   })
-  grammar = await registry.loadGrammar(injection.scopeName)
-  assert.ok(grammar, 'the injection grammar failed to load')
-})
-
-// Returns the source text of every token scoped as a comment.
-function commentedText (line) {
-  const { tokens } = grammar.tokenizeLine(line, vsctm.INITIAL)
-  return tokens
-    .filter(token => token.scopes.some(scope => scope.startsWith('comment')))
-    .map(token => line.substring(token.startIndex, token.endIndex))
-    .join('')
 }
+
+const commentedText = line => commentedLines(line)[0]
 
 function scopesFor (line, needle) {
   const { tokens } = grammar.tokenizeLine(line, vsctm.INITIAL)
@@ -44,6 +36,20 @@ function scopesFor (line, needle) {
 }
 
 suite('teddy comment highlighting', () => {
+  before(async () => {
+    const wasm = fs.readFileSync(require.resolve('vscode-oniguruma/release/onig.wasm'))
+    await oniguruma.loadWASM(wasm)
+    const registry = new vsctm.Registry({
+      onigLib: Promise.resolve({
+        createOnigScanner: patterns => new oniguruma.OnigScanner(patterns),
+        createOnigString: line => new oniguruma.OnigString(line)
+      }),
+      loadGrammar: scope => Promise.resolve(scope === injection.scopeName ? injection : null)
+    })
+    grammar = await registry.loadGrammar(injection.scopeName)
+    assert.ok(grammar, 'the injection grammar failed to load')
+  })
+
   test('a curly bracket comment is scoped as a comment', () => {
     assert.equal(commentedText('{! a comment !}'), '{! a comment !}')
   })
@@ -88,12 +94,38 @@ suite('teddy comment highlighting', () => {
   })
 
   test('a comment continues across lines until it closes', () => {
-    const first = grammar.tokenizeLine('{! opens here', vsctm.INITIAL)
-    const second = grammar.tokenizeLine('still inside !} outside', first.ruleStack)
-    const inside = second.tokens
-      .filter(token => token.scopes.some(scope => scope.startsWith('comment')))
-      .map(token => 'still inside !} outside'.substring(token.startIndex, token.endIndex))
-      .join('')
-    assert.equal(inside, 'still inside !}')
+    assert.deepEqual(commentedLines('{! opens here\nstill inside !} outside'), ['{! opens here', 'still inside !}'])
+  })
+
+  // teddy pairs each {! with its own !}, the way brackets pair, and strips the outermost pair whole
+  suite('nested comments', () => {
+    test('a comment inside another is part of it', () => {
+      assert.equal(commentedText('<p>{! a {! b !} c !}</p>'), '{! a {! b !} c !}')
+    })
+
+    // teddy's own fixture for this, misc/serverSideCommentsNested.html, which teddy renders as <p>Any comments? </p>
+    test('comments nest to any depth', () => {
+      assert.equal(
+        commentedText('<p>Any comments? {! all {! should {! be !} !} {! removed !} !}</p>'),
+        '{! all {! should {! be !} !} {! removed !} !}'
+      )
+    })
+
+    // the header every teddy test template opens with, which often quotes a comment
+    test('a comment that quotes a comment ends where teddy ends it', () => {
+      assert.deepEqual(
+        commentedLines('{!\n  should remove {! server side comments !}\n!}\n<p>test</p>'),
+        ['{!', '  should remove {! server side comments !}', '!}', '']
+      )
+    })
+
+    test('a close with no comment open is left alone', () => {
+      assert.equal(commentedText('{! a !} b !}'), '{! a !}')
+    })
+
+    // teddy leaves an unbalanced comment in place as text, but a grammar cannot look ahead to see that no close is coming, so the rest of the file is greyed out instead, as an unclosed /* is in javascript
+    test('a comment left open by an unclosed nested one runs on', () => {
+      assert.deepEqual(commentedLines('{! a {! b !}\n<p>after</p>'), ['{! a {! b !}', '<p>after</p>'])
+    })
   })
 })

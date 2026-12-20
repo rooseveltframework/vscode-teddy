@@ -65,9 +65,9 @@
         "value": "Renders its contents when a condition passes.\n\n`<if something>` checks whether `something` is present in the model. `<if something=\"hello\">` checks its value.\n\nCombine conditions with the `and`, `or`, and `xor` attributes, or negate one with the `not:` prefix. Operators are evaluated left to right. A variable cannot be queried twice in one statement, and an operator cannot be used twice in one statement, because HTML forbids repeating an attribute on an element."
       },
       "attributes": [
-        { "name": "and", "description": "Renders if the preceding condition and this one are both true.", "valueSet": "v" },
-        { "name": "or", "description": "Renders if either the preceding condition or this one is true.", "valueSet": "v" },
-        { "name": "xor", "description": "Renders if exactly one of the preceding condition and this one is true.", "valueSet": "v" }
+        { "name": "and", "description": "Joins the condition before it to the one after it: the two together pass when both do.", "valueSet": "v" },
+        { "name": "or", "description": "Joins the condition before it to the one after it: the two together pass when either does.", "valueSet": "v" },
+        { "name": "xor", "description": "Joins the condition before it to the one after it: the two together pass when exactly one does.", "valueSet": "v" }
       ],
       "references": [{ "name": "Teddy documentation", "url": "https://rooseveltframework.org/docs/teddy/latest/usage#conditionals" }]
     },
@@ -75,12 +75,12 @@
       "name": "unless",
       "description": {
         "kind": "markdown",
-        "value": "Renders its contents when a condition fails: the inverse of `<if>`.\n\n`<unless something>` renders when `something` is absent from the model."
+        "value": "Renders its contents when a condition fails: the inverse of `<if>`.\n\n`<unless something>` renders when `something` is absent from the model.\n\nThe `and`, `or`, and `xor` attributes combine conditions before the result is inverted, so `<unless something and somethingElse>` renders unless both are present."
       },
       "attributes": [
-        { "name": "and", "description": "Renders if the preceding condition and this one are both true.", "valueSet": "v" },
-        { "name": "or", "description": "Renders if either the preceding condition or this one is true.", "valueSet": "v" },
-        { "name": "xor", "description": "Renders if exactly one of the preceding condition and this one is true.", "valueSet": "v" }
+        { "name": "and", "description": "Joins the condition before it to the one after it: the two together pass when both do.", "valueSet": "v" },
+        { "name": "or", "description": "Joins the condition before it to the one after it: the two together pass when either does.", "valueSet": "v" },
+        { "name": "xor", "description": "Joins the condition before it to the one after it: the two together pass when exactly one does.", "valueSet": "v" }
       ],
       "references": [{ "name": "Teddy documentation", "url": "https://rooseveltframework.org/docs/teddy/latest/usage#conditionals" }]
     },
@@ -88,12 +88,12 @@
       "name": "elseif",
       "description": {
         "kind": "markdown",
-        "value": "Evaluated when the preceding `<if>` fails. Takes the same conditions and boolean logic operators as `<if>`."
+        "value": "Evaluated when nothing before it in its chain rendered, whether the chain opens with an `<if>` or an `<unless>`. Renders when its condition passes, taking the same conditions and boolean logic operators as `<if>`."
       },
       "attributes": [
-        { "name": "and", "description": "Renders if the preceding condition and this one are both true.", "valueSet": "v" },
-        { "name": "or", "description": "Renders if either the preceding condition or this one is true.", "valueSet": "v" },
-        { "name": "xor", "description": "Renders if exactly one of the preceding condition and this one is true.", "valueSet": "v" }
+        { "name": "and", "description": "Joins the condition before it to the one after it: the two together pass when both do.", "valueSet": "v" },
+        { "name": "or", "description": "Joins the condition before it to the one after it: the two together pass when either does.", "valueSet": "v" },
+        { "name": "xor", "description": "Joins the condition before it to the one after it: the two together pass when exactly one does.", "valueSet": "v" }
       ],
       "references": [{ "name": "Teddy documentation", "url": "https://rooseveltframework.org/docs/teddy/latest/usage#conditionals" }]
     },
@@ -101,12 +101,12 @@
       "name": "elseunless",
       "description": {
         "kind": "markdown",
-        "value": "Evaluated when the preceding `<unless>` fails. Takes the same conditions and boolean logic operators as `<unless>`."
+        "value": "Evaluated when nothing before it in its chain rendered, whether the chain opens with an `<if>` or an `<unless>`. Renders when its condition fails, taking the same conditions and boolean logic operators as `<unless>`."
       },
       "attributes": [
-        { "name": "and", "description": "Renders if the preceding condition and this one are both true.", "valueSet": "v" },
-        { "name": "or", "description": "Renders if either the preceding condition or this one is true.", "valueSet": "v" },
-        { "name": "xor", "description": "Renders if exactly one of the preceding condition and this one is true.", "valueSet": "v" }
+        { "name": "and", "description": "Joins the condition before it to the one after it: the two together pass when both do.", "valueSet": "v" },
+        { "name": "or", "description": "Joins the condition before it to the one after it: the two together pass when either does.", "valueSet": "v" },
+        { "name": "xor", "description": "Joins the condition before it to the one after it: the two together pass when exactly one does.", "valueSet": "v" }
       ],
       "references": [{ "name": "Teddy documentation", "url": "https://rooseveltframework.org/docs/teddy/latest/usage#conditionals" }]
     },
@@ -135,7 +135,7 @@
       "name": "noteddy",
       "description": {
         "kind": "markdown",
-        "value": "Skips Teddy parsing for its contents.\n\n```html\n<p><noteddy>{this_will_not_be_parsed}</noteddy></p>\n```\n\nTeddy also skips `<style>`, `<script>`, and `<textarea>` automatically, and skips `<pre>` unless it carries a `parse` attribute."
+        "value": "Skips Teddy parsing for its contents.\n\n```html\n<p><noteddy>{this_will_not_be_parsed}</noteddy></p>\n```\n\nTeddy tags written inside a `<script>`, `<style>`, or `<textarea>` are left as text as well, though `{variables}` there still render. A `<pre>` is skipped entirely unless it carries a `parse` attribute."
       },
       "references": [{ "name": "Teddy documentation", "url": "https://rooseveltframework.org/docs/teddy/latest/usage#noparseblocks" }]
     },

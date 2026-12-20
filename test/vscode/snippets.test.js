@@ -3,7 +3,7 @@ const { test, suite } = require('node:test')
 const fs = require('node:fs')
 const path = require('node:path')
 
-const { acceptTopSuggestion, insertByLabel, completionRange, completionLabels } = require('./editor.js')
+const { acceptTopSuggestion, inserted, insertByLabel, completionRange, completionLabels } = require('./editor.js')
 
 const REPO = path.join(__dirname, '..', '..')
 const snippets = JSON.parse(fs.readFileSync(path.join(REPO, 'snippets/teddy.json'), 'utf8'))
@@ -50,7 +50,7 @@ suite('snippets', () => {
       test(`${name} via "${prefix}"`, async () => {
         const got = await insertByLabel(prefix, prefix)
         assert.notEqual(got, null, `"${prefix}" is not offered`)
-        assert.equal(got, bodyOf(snippet).replace(/(?<!\\)\$\d+/g, ''))
+        assert.equal(got, inserted(bodyOf(snippet)))
       })
     }
   })
@@ -81,7 +81,9 @@ suite('snippets', () => {
       '<include': '<include src=""></include>',
       '<arg': '<arg ></arg>',
       '<inlinecss': '<inline css=""></inline>',
-      '<preparse': '<pre parse>'
+      '<preparse': '<pre parse>',
+      // a choice inserts its first option
+      '<includemode': '<include src="" as="" mode="both"></include>'
     }
     for (const [typed, want] of Object.entries(expected)) {
       test(`typing "${typed}" inserts ${want}`, async () => {

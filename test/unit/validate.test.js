@@ -32,6 +32,32 @@ suite('the manifest itself', () => {
   test('a manifest contributing nothing is valid', t => {
     assertNoProblems(t, { 'package.json': { name: 'fixture' } })
   })
+
+  // a malformed manifest is reported like any other problem, rather than stopping the validator partway
+  test('a snippets contribution naming no file is reported, not thrown', t => {
+    assertOneProblem(t, { 'package.json': { name: 'fixture', contributes: { snippets: [{ language: 'html' }] } } },
+      /package\.json: contributes\.snippets has an entry that names no file/)
+  })
+
+  test('a grammar contribution naming no file is reported, not thrown', t => {
+    assertOneProblem(t, { 'package.json': { name: 'fixture', contributes: { grammars: [{ scopeName: 'x' }] } } },
+      /package\.json: contributes\.grammars has an entry that names no file/)
+  })
+
+  test('a custom data entry that is not a path is reported, not thrown', t => {
+    assertOneProblem(t, { 'package.json': { name: 'fixture', contributes: { html: { customData: [42] } } } },
+      /package\.json: contributes\.html\.customData has an entry that names no file/)
+  })
+
+  test('a null contribution is reported, not thrown', t => {
+    assertOneProblem(t, { 'package.json': { name: 'fixture', contributes: { snippets: [null] } } },
+      /package\.json: contributes\.snippets has an entry that names no file/)
+  })
+
+  test('a contribution list that is not a list is reported, not thrown', t => {
+    assertOneProblem(t, { 'package.json': { name: 'fixture', contributes: { snippets: { path: './s.json' } } } },
+      /package\.json: contributes\.snippets is not a list/)
+  })
 })
 
 suite('snippets', () => {
@@ -85,16 +111,37 @@ suite('snippets', () => {
       /array body whose elements contain newlines/)
   })
 
-  // the literal these two check for is the point of the check, so the rule against writing one in an ordinary string is switched off for them
-  test('an unescaped placeholder is reported', t => {
+  // the "${" these check for is the point of the check, so the rule against writing one in an ordinary string is switched off for each of them
+  test('an unescaped teddy template literal is reported', t => {
     // eslint-disable-next-line no-template-curly-in-string
     assertOneProblem(t, withSnippets({ a: snippet({ body: '${teddyLiteral}' }) }),
-      /contains an unescaped "\$\{"/)
+      /contains an unescaped "\$\{", which VS Code reads as a snippet variable/)
   })
 
-  test('an escaped placeholder is accepted', t => {
+  test('an escaped teddy template literal is accepted', t => {
     // eslint-disable-next-line no-template-curly-in-string
     assertNoProblems(t, withSnippets({ a: snippet({ body: '\\${teddyLiteral}' }) }))
+  })
+
+  test('a placeholder holding a default is accepted', t => {
+    // eslint-disable-next-line no-template-curly-in-string
+    assertNoProblems(t, withSnippets({ a: snippet({ body: 'x="${1:items}"' }) }))
+  })
+
+  test('a choice is accepted', t => {
+    // eslint-disable-next-line no-template-curly-in-string
+    assertNoProblems(t, withSnippets({ a: snippet({ body: 'mode="${1|both,shadow,light|}"' }) }))
+  })
+
+  test('every way of writing a tabstop counts toward the sequence', t => {
+    // eslint-disable-next-line no-template-curly-in-string
+    assertNoProblems(t, withSnippets({ a: snippet({ body: '$1 ${2} ${3:x} ${4|a,b|}' }) }))
+  })
+
+  test('a gap left by a placeholder is reported', t => {
+    // eslint-disable-next-line no-template-curly-in-string
+    assertOneProblem(t, withSnippets({ a: snippet({ body: '$1 ${3:x}' }) }),
+      /non-sequential tabstops \(1, 3\); they must run 1 to 2/)
   })
 
   test('a gap in the tabstops is reported', t => {
@@ -211,7 +258,14 @@ suite('grammars', () => {
   test('a begin with no end is reported', t => {
     assertOneProblem(t, withGrammar(grammar({
       repository: { 'teddy-comment': { name: 'c', begin: '\\{!' } }
-    })), /repository rule "teddy-comment" has a begin with no end/)
+    })), /repository rule "teddy-comment" has a begin with no end or while/)
+  })
+
+  // a begin/while rule continues for as long as its while pattern matches each line, as a markdown blockquote does
+  test('a begin with a while instead of an end is accepted', t => {
+    assertNoProblems(t, withGrammar(grammar({
+      repository: { 'teddy-comment': { name: 'c', begin: '^>', while: '^>' } }
+    })))
   })
 
   test('a rule matching nothing is reported', t => {
@@ -408,6 +462,10 @@ suite('the icon', () => {
 
   test('a manifest declaring no icon is valid', t => {
     assertNoProblems(t, { 'package.json': { name: 'fixture' } })
+  })
+
+  test('an icon that is not a path is reported, not thrown', t => {
+    assertOneProblem(t, { 'package.json': { name: 'fixture', icon: 42 } }, /package\.json: icon names no file/)
   })
 })
 

@@ -12,8 +12,20 @@ const LFS_POINTER = 'version https://git-lfs'
 const MIN_ICON_SIZE = 128
 const CUSTOM_DATA_VERSION = 1.1
 
+// the entries of a list the manifest declares, recording a value that is not a list rather than failing on it
+function entriesOf (list, declaredIn, errors) {
+  if (list === undefined) return []
+  if (Array.isArray(list)) return list
+  errors.push(`package.json: ${declaredIn} is not a list`)
+  return []
+}
+
 // reads and parses a declared JSON file, recording why it could not be used
 function readJson (root, file, declaredIn, errors) {
+  if (typeof file !== 'string' || !file) {
+    errors.push(`package.json: ${declaredIn} has an entry that names no file`)
+    return null
+  }
   const full = path.join(root, file)
   if (!fs.existsSync(full)) {
     errors.push(`${file}: declared in ${declaredIn}, but the file does not exist`)
@@ -69,15 +81,19 @@ function validateSnippets (file, snippets, errors) {
 
     const body = Array.isArray(snippet.body) ? snippet.body.join('\n') : snippet.body
 
-    // "${" opens a VS Code placeholder, so a literal Teddy template literal like ${someVar} has to be escaped as \${someVar}
-    if (/(^|[^\\])\$\{/.test(body)) {
-      errors.push(`${file}: "${name}" contains an unescaped "\${", which VS Code reads as a placeholder; escape it as "\\\${"`)
+    // VS Code reads a Teddy template literal like ${someVar} as a snippet variable, so one has to be escaped as \${someVar}
+    //
+    // a "${" followed by a digit is VS Code's own placeholder syntax, such as ${1:default} or the choice ${1|one,two|}, so it is left alone
+    if (/(^|[^\\])\$\{(?!\d)/.test(body)) {
+      errors.push(`${file}: "${name}" contains an unescaped "\${", which VS Code reads as a snippet variable; escape it as "\\\${"`)
     }
 
     // tabstops must run 1..n with no gaps, or Tab navigation skips fields
     //
-    // $0 is the final cursor position, not a field, so it sits outside the sequence
-    const tabstops = [...body.matchAll(/(?<!\\)\$(\d+)/g)].map(match => Number(match[1])).filter(stop => stop !== 0)
+    // a tabstop is written $1 or ${1}, and a placeholder holding a default or a choice is a tabstop too. $0 is the final cursor position, not a field, so it sits outside the sequence
+    const tabstops = [...body.matchAll(/(?<!\\)\$(?:(\d+)|\{(\d+))/g)]
+      .map(match => Number(match[1] ?? match[2]))
+      .filter(stop => stop !== 0)
     const ordered = [...new Set(tabstops)].sort((a, b) => a - b)
     const expected = ordered.map((_, index) => index + 1)
     if (String(ordered) !== String(expected)) {
@@ -127,7 +143,8 @@ function validateGrammar (file, grammar, contribution, errors) {
   }
   const repository = grammar.repository || {}
   for (const [name, rule] of Object.entries(repository)) {
-    if (rule.begin && !rule.end) errors.push(`${file}: repository rule "${name}" has a begin with no end`)
+    // a begin rule ends at its end pattern, or continues for as long as its while pattern keeps matching
+    if (rule.begin && !rule.end && !rule.while) errors.push(`${file}: repository rule "${name}" has a begin with no end or while`)
     if (!rule.begin && !rule.match && !rule.include && !rule.patterns) {
       errors.push(`${file}: repository rule "${name}" matches nothing`)
     }
@@ -182,6 +199,10 @@ function validateCustomData (file, data, errors) {
 //
 // reading the header also catches a Git LFS pointer left behind by a checkout without LFS support
 function validateIcon (root, icon, errors) {
+  if (typeof icon !== 'string' || !icon) {
+    errors.push('package.json: icon names no file')
+    return null
+  }
   const full = path.join(root, icon)
   if (!fs.existsSync(full)) {
     errors.push(`${icon}: declared as the icon, but the file does not exist`)
@@ -224,23 +245,23 @@ function validate (root) {
   const manifest = readJson(root, 'package.json', 'the extension root', errors)
   if (!manifest) return { notes, errors }
 
-  for (const contribution of manifest.contributes?.snippets || []) {
+  for (const contribution of entriesOf(manifest.contributes?.snippets, 'contributes.snippets', errors)) {
     const before = errors.length
-    const snippets = readJson(root, contribution.path, 'contributes.snippets', errors)
+    const snippets = readJson(root, contribution?.path, 'contributes.snippets', errors)
     if (!snippets) continue
     const count = validateSnippets(contribution.path, snippets, errors)
     if (errors.length === before) notes.push(`${contribution.path}: ${count} snippets OK`)
   }
 
-  for (const contribution of manifest.contributes?.grammars || []) {
+  for (const contribution of entriesOf(manifest.contributes?.grammars, 'contributes.grammars', errors)) {
     const before = errors.length
-    const grammar = readJson(root, contribution.path, 'contributes.grammars', errors)
+    const grammar = readJson(root, contribution?.path, 'contributes.grammars', errors)
     if (!grammar) continue
     validateGrammar(contribution.path, grammar, contribution, errors)
     if (errors.length === before) notes.push(`${contribution.path}: grammar OK (${grammar.scopeName})`)
   }
 
-  for (const file of manifest.contributes?.html?.customData || []) {
+  for (const file of entriesOf(manifest.contributes?.html?.customData, 'contributes.html.customData', errors)) {
     const before = errors.length
     const data = readJson(root, file, 'contributes.html.customData', errors)
     if (!data) continue
@@ -250,7 +271,7 @@ function validate (root) {
     }
   }
 
-  if (manifest.icon) {
+  if (manifest.icon !== undefined) {
     const size = validateIcon(root, manifest.icon, errors)
     if (size) notes.push(`${manifest.icon}: ${size.width}x${size.height} PNG OK`)
   }

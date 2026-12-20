@@ -7,12 +7,15 @@
   "repository": {
     "teddy-comment": {
       "name": "comment.block.teddy.html",
-      "description": "Teddy server-side comment. The <!--! --> form is already highlighted as an HTML comment, so only the curly bracket form needs injecting.",
+      "description": "Teddy server-side comment. The <!--! --> form is already highlighted as an HTML comment, so only the curly bracket form needs injecting. The rule includes itself because Teddy pairs each {! with its own !}, so {! a {! b !} c !} is one comment.",
       "begin": "\\{!",
       "end": "!\\}",
       "captures": {
         "0": { "name": "punctuation.definition.comment.teddy.html" }
-      }
+      },
+      "patterns": [
+        { "include": "#teddy-comment" }
+      ]
     }
   }
 }
