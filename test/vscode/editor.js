@@ -51,6 +51,15 @@ async function acceptTopSuggestion (typed, attempts = 5) {
   return text
 }
 
+// The text VS Code inserts for a snippet body before anything is typed into it: a tabstop is empty, a placeholder holds its default, a choice its first option, and an escaped character is itself.
+//
+// Placeholders nested in placeholders, and escapes inside a choice, are not handled: no snippet uses either.
+const inserted = body => body
+  .replace(/(?<!\\)\$\{\d+\|([^,|]*)[^}]*\}/g, '$1')
+  .replace(/(?<!\\)\$\{\d+:([^}]*)\}/g, '$1')
+  .replace(/(?<!\\)\$(?:\{\d+\}|\d+)/g, '')
+  .replace(/\\([$}\\])/g, '$1')
+
 // Accepts the suggestion with this exact label, so a snippet can be checked even when something else outranks it.
 async function insertByLabel (typed, label) {
   const document = await setLine(typed)
@@ -63,8 +72,8 @@ async function insertByLabel (typed, label) {
   const range = item.range?.replacing ?? item.range
   const body = typeof item.insertText === 'string' ? item.insertText : item.insertText.value
   const active = await open()
-  // strip tabstops so the result can be compared to the snippet body
-  await active.edit(builder => builder.replace(range, body.replace(/(?<!\\)\$\d+/g, '')))
+  // insert the text the snippet would, so the result can be compared to the snippet body
+  await active.edit(builder => builder.replace(range, inserted(body)))
   return document.getText()
 }
 
@@ -89,6 +98,21 @@ async function completionLabels (content, character) {
   return list.items.map(labelOf)
 }
 
+// VS Code registers an extension's snippets, and the html language server reads its custom data, some time after the extension host starts. On a fresh profile, which CI always has, a test that asks for completions before then sees none of them and fails.
+//
+// So the run waits until typing "<loop" offers both: the snippet, labelled by its prefix, and the tag.
+async function waitForCompletions (timeout = 60000) {
+  const deadline = Date.now() + timeout
+  for (;;) {
+    const labels = await completionLabels('<loop', 5)
+    if (labels.includes('<loop') && labels.includes('loop')) return
+    if (Date.now() > deadline) {
+      throw new Error(`typing "<loop" still did not offer both the snippet and the tag after ${timeout / 1000} seconds; saw ${JSON.stringify(labels.slice(0, 12))}`)
+    }
+    await sleep(250)
+  }
+}
+
 async function hoverText (content, character) {
   const document = await setLine(content)
   const hovers = await vscode.commands.executeCommand(
@@ -102,5 +126,5 @@ async function hoverText (content, character) {
 const labelOf = item => typeof item.label === 'string' ? item.label : item.label.label
 
 module.exports = {
-  sleep, setLine, acceptTopSuggestion, insertByLabel, completionRange, completionLabels, hoverText, labelOf
+  sleep, setLine, acceptTopSuggestion, inserted, insertByLabel, completionRange, completionLabels, waitForCompletions, hoverText, labelOf
 }

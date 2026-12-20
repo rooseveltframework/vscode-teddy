@@ -1,13 +1,10 @@
-.git/**
-.github/**
-.vscode/**
-.vscode-test/**
-.gitattributes
-.gitignore
-.vscodeignore
-package-lock.json
-CONTRIBUTING.md
-renovate.json
-scripts/**
-test/**
-*.vsix
+# an allowlist: everything is left out of the package except what is named below, so nothing else lying in the folder, such as a local cache or editor settings, can be published by accident
+#
+# vsce adds package.json and README.md itself. test/unit/package.test.js fails if a file the manifest declares is missing from this list
+**
+!html-data/**
+!snippets/**
+!syntaxes/**
+!icon.png
+!CHANGELOG.md
+!LICENSE.md

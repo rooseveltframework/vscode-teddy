@@ -9,6 +9,16 @@
     "body": "{$1|p}",
     "description": "Variable with the |p flag. Render the variable, but do not parse its contents."
   },
+  "{… |h}": {
+    "prefix": "hideunresolved",
+    "body": "{$1|h}",
+    "description": "Variable with the |h flag. Render nothing when the variable does not resolve, rather than the variable as written."
+  },
+  "{… |d}": {
+    "prefix": "displayunresolved",
+    "body": "{$1|d}",
+    "description": "Variable with the |d flag. Render the variable as written when it does not resolve, even when teddy.setEmptyVarBehavior('hide') is set."
+  },
   "<escape>": {
     "prefix": [
       "escape",
@@ -107,8 +117,8 @@
       "includemode",
       "<includemode"
     ],
-    "body": "<include src=\"$1\" as=\"$2\" mode=\"$3\">$4</include>",
-    "description": "<include> element rendered as a web component with an explicit mode. Import external templates."
+    "body": "<include src=\"$1\" as=\"$2\" mode=\"${3|both,shadow,light|}\">$4</include>",
+    "description": "<include> element rendered as a web component with an explicit mode: both, shadow, or light. Import external templates."
   },
   "<arg …>": {
     "prefix": [
