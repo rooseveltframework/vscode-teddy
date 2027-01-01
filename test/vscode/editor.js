@@ -100,7 +100,7 @@ async function completionLabels (content, character) {
 
 // VS Code registers an extension's snippets, and the html language server reads its custom data, some time after the extension host starts. On a fresh profile, which CI always has, a test that asks for completions before then sees none of them and fails.
 //
-// So the run waits until typing "<loop" offers both: the snippet, labelled by its prefix, and the tag.
+// So the run waits until typing "<loop" offers both: the snippet, labeled by its prefix, and the tag.
 async function waitForCompletions (timeout = 60000) {
   const deadline = Date.now() + timeout
   for (;;) {

@@ -109,7 +109,7 @@ function sieve () {
 }
 
 async function main () {
-  // Chromium logs "vaInitialize failed" on a machine with no usable hardware video driver. Naming a nonexistent driver stops it trying.
+  // Chromium logs "vaInitialize failed" on a machine with no usable hardware video driver. Naming a nonexistent driver stops it from trying.
   process.env.LIBVA_DRIVER_NAME ??= 'null'
 
   fs.mkdirSync(path.join(USER_DATA_DIR, 'User'), { recursive: true })
@@ -133,7 +133,7 @@ async function main () {
         '--disable-extensions',
         '--disable-gpu',
         '--user-data-dir', USER_DATA_DIR,
-        // stops settings sync reaching for an account mid-run
+        // stops settings sync from reaching for an account mid-run
         '--sync', 'off'
       ]
     })

@@ -1,3 +1,10 @@
+## 3.0.0
+
+- Added a `filledin` snippet for Teddy 3's `|t` flag, which fills in the `{variables}` in a variable's contents.
+- Updated the `selected-value` and `checked-value` hover documentation to say that they can take a list in Teddy 3.
+- Updated the `<inline>` hover documentation to say that Teddy 3 keeps its other attributes.
+- Updated dependencies.
+
 ## 2.1.2
 
 - Added `hideunresolved` and `displayunresolved` snippets for the `|h` and `|d` variable flags.

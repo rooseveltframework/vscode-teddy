@@ -159,7 +159,7 @@
       "name": "inline",
       "description": {
         "kind": "markdown",
-        "value": "Renders a variable's contents as inline CSS or JS.\n\n```html\n<inline css=\"inlineStyles\"></inline>\n<inline js=\"inlineScript\"></inline>\n```\n\nEquivalent to writing `<style>{inlineStyles|s}</style>` or `<script>{inlineScript|s}</script>`, but without making code editors report a syntax error."
+        "value": "Renders a variable's contents as inline CSS or JS.\n\n```html\n<inline css=\"inlineStyles\"></inline>\n<inline js=\"inlineScript\"></inline>\n```\n\nEquivalent to writing `<style>{inlineStyles|s}</style>` or `<script>{inlineScript|s}</script>`, but without making code editors report a syntax error.\n\nIn Teddy 3, any other attributes on it are kept, such as `nonce=\"{nonce}\"`."
       },
       "attributes": [
         { "name": "css", "description": "Name of the model property holding CSS to render inline." },
@@ -173,7 +173,7 @@
       "name": "selected-value",
       "description": {
         "kind": "markdown",
-        "value": "Adds `selected` to the descendant `<option>` whose `value` matches.\n\n```html\n<select selected-value=\"b\">\n  <option value=\"a\">A</option>\n  <option value=\"b\">B</option>\n</select>\n```"
+        "value": "Adds `selected` to the descendant `<option>` whose `value` matches. May appear more than once to select several options, and accepts a Teddy variable as its value. In Teddy 3, if the variable is a list, every value in it is selected.\n\n```html\n<select selected-value=\"b\">\n  <option value=\"a\">A</option>\n  <option value=\"b\">B</option>\n</select>\n```"
       },
       "references": [{ "name": "Teddy documentation", "url": "https://rooseveltframework.org/docs/teddy/latest/usage#selecteditems" }]
     },
@@ -181,7 +181,7 @@
       "name": "checked-value",
       "description": {
         "kind": "markdown",
-        "value": "Adds `checked` to the descendant checkbox or radio button whose `value` matches. May appear more than once to check several inputs, and accepts a Teddy variable as its value.\n\n```html\n<div checked-value=\"b\">\n  <input type=\"checkbox\" name=\"letters\" value=\"a\">\n  <input type=\"checkbox\" name=\"letters\" value=\"b\">\n</div>\n```"
+        "value": "Adds `checked` to the descendant checkbox or radio button whose `value` matches. May appear more than once to check several inputs, and accepts a Teddy variable as its value. In Teddy 3, if the variable is a list, every value in it is checked.\n\n```html\n<div checked-value=\"b\">\n  <input type=\"checkbox\" name=\"letters\" value=\"a\">\n  <input type=\"checkbox\" name=\"letters\" value=\"b\">\n</div>\n```"
       },
       "references": [{ "name": "Teddy documentation", "url": "https://rooseveltframework.org/docs/teddy/latest/usage#selecteditems" }]
     },

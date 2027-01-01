@@ -18,6 +18,7 @@ Type a prefix and press <kbd>Tab</kbd>. Element snippets also accept a leading `
 | --- | --- |
 | `unescaped` | `{varName\|s}` — suppress escaping of HTML entities |
 | `unparsed` | `{varName\|p}` — do not parse the variable's contents |
+| `filledin` | `{varName\|t}` — in Teddy 3, fill in the `{variables}` in the variable's contents |
 | `hideunresolved` | `{varName\|h}` — render nothing when the variable does not resolve |
 | `displayunresolved` | `{varName\|d}` — render the variable as written when it does not resolve, even when Teddy is set to hide such variables |
 | `escape` | `<escape>` element |
@@ -102,6 +103,6 @@ Teddy has two server-side comment syntaxes, and both are stripped when the templ
 {! this is also a server-side comment !}
 ```
 
-The first is already an HTML comment, so Visual Studio Code greys it out on its own. This extension adds highlighting for the second. Curly bracket comments nest, as they do in Teddy, so `{! outer {! inner !} still outer !}` is greyed out as one comment.
+The first is already an HTML comment, so Visual Studio Code grays it out on its own. This extension adds highlighting for the second. Curly bracket comments nest, as they do in Teddy, so `{! outer {! inner !} still outer !}` is grayed out as one comment.
 
-<kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>/</kbd> still inserts a plain `<!-- -->` comment rather than a Teddy one. Changing that would mean overriding the comment syntax for every HTML file, which breaks uncommenting: Visual Studio Code would no longer recognise an existing `<!-- -->` comment, and toggling one would nest it inside a Teddy comment and corrupt the markup. Use the `comment` or `curlycomment` snippet instead.
+<kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>/</kbd> still inserts a plain `<!-- -->` comment rather than a Teddy one. Changing that would mean overriding the comment syntax for every HTML file, which breaks uncommenting: Visual Studio Code would no longer recognize an existing `<!-- -->` comment, and toggling one would nest it inside a Teddy comment and corrupt the markup. Use the `comment` or `curlycomment` snippet instead.
