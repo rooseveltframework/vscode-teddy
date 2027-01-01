@@ -8,7 +8,7 @@ const oniguruma = require('vscode-oniguruma')
 const REPO = path.join(__dirname, '..', '..')
 const injection = JSON.parse(fs.readFileSync(path.join(REPO, 'syntaxes/teddy.injection.json'), 'utf8'))
 
-// Tokenizes the injection grammar on its own, checking the patterns match and carry the scopes an editor greys out.
+// Tokenizes the injection grammar on its own, checking the patterns match and carry the scopes an editor grays out.
 //
 // Whether the grammar reaches html files is covered by test/vscode/highlighting.test.js.
 let grammar
@@ -54,7 +54,7 @@ suite('teddy comment highlighting', () => {
     assert.equal(commentedText('{! a comment !}'), '{! a comment !}')
   })
 
-  test('the comment scope is one an editor theme greys out', () => {
+  test('the comment scope is one an editor theme grays out', () => {
     assert.ok(
       scopesFor('{! a comment !}', 'a comment').includes('comment.block.teddy.html'),
       'expected the comment.block scope themes key off'
@@ -123,7 +123,7 @@ suite('teddy comment highlighting', () => {
       assert.equal(commentedText('{! a !} b !}'), '{! a !}')
     })
 
-    // teddy leaves an unbalanced comment in place as text, but a grammar cannot look ahead to see that no close is coming, so the rest of the file is greyed out instead, as an unclosed /* is in javascript
+    // teddy leaves an unbalanced comment in place as text, but a grammar cannot look ahead to see that no close is coming, so the rest of the file is grayed out instead, as an unclosed /* is in javascript
     test('a comment left open by an unclosed nested one runs on', () => {
       assert.deepEqual(commentedLines('{! a {! b !}\n<p>after</p>'), ['{! a {! b !}', '<p>after</p>'])
     })

@@ -9,6 +9,11 @@
     "body": "{$1|p}",
     "description": "Variable with the |p flag. Render the variable, but do not parse its contents."
   },
+  "{… |t}": {
+    "prefix": "filledin",
+    "body": "{$1|t}",
+    "description": "Variable with Teddy 3's |t flag. Fill in the {variables} in the variable's contents."
+  },
   "{… |h}": {
     "prefix": "hideunresolved",
     "body": "{$1|h}",

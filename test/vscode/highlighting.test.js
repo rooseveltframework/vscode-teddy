@@ -80,7 +80,7 @@ suite('highlighting', () => {
   })
 
   suite('teddy comments are highlighted inside html (issue #3)', () => {
-    test('a curly bracket comment is greyed out', () => {
+    test('a curly bracket comment is grayed out', () => {
       assert.equal(commentedText('<p>{! server side !}</p>'), '{! server side !}')
     })
 

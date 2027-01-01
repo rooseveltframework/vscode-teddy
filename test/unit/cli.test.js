@@ -45,7 +45,7 @@ suite('the validator as a command', () => {
     assert.doesNotMatch(output, /All contributions valid/)
   })
 
-  test('pluralises the problem count', t => {
+  test('pluralizes the problem count', t => {
     const root = fixture(t, {
       'package.json': snippetsManifest(),
       'snippets/teddy.json': {
